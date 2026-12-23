@@ -1,0 +1,155 @@
+{
+  "rooms": {
+    "$code": {
+      ".validate": "$code.matches(/^[0-9]{4}$/)",
+      ".write": "auth != null && data.exists() && !newData.exists() && (data.child('meta/hostUid').val() === auth.uid || data.child('meta/createdAt').val() < now - 86400000)",
+      "meta": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((!data.exists() && newData.child('hostUid').val() === auth.uid) || data.child('hostUid').val() === auth.uid)",
+        ".validate": "newData.hasChildren(['hostUid', 'status', 'createdAt'])",
+        "hostUid": {
+          ".validate": "newData.val() === auth.uid"
+        },
+        "status": {
+          ".validate": "newData.val().matches(/^(lobby|playing|ended)$/)"
+        }
+      },
+      "names": {
+        "$name": {
+          ".read": "auth != null",
+          ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid) || (data.val() === auth.uid && (!newData.exists() || newData.val() === auth.uid)) || root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid)",
+          ".validate": "newData.parent().parent().child('players/' + newData.val() + '/name').val().toLowerCase() === $name"
+        }
+      },
+      "members": {
+        ".read": "auth != null && root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid",
+        "$uid": {
+          ".read": "auth != null && $uid === auth.uid",
+          ".write": "auth != null && (($uid === auth.uid && newData.parent().parent().child('players/' + auth.uid).exists()) || root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid)",
+          ".validate": "newData.val() === true"
+        }
+      },
+      "banned": {
+        "$uid": {
+          ".read": "auth != null && $uid === auth.uid",
+          ".write": "auth != null && root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid",
+          ".validate": "newData.val() === true"
+        }
+      },
+      "players": {
+        ".read": "(auth != null && (root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid || root.child('catchmind/rooms/' + $code + '/players/' + auth.uid).exists()))",
+        "$uid": {
+          ".write": "auth != null && (($uid === auth.uid && (data.exists() || (!root.child('catchmind/rooms/' + $code + '/banned/' + auth.uid).exists() && (root.child('catchmind/rooms/' + $code + '/meta/open').val() === true || root.child('catchmind/rooms/' + $code + '/members/' + auth.uid).exists())))) || root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid)",
+          ".validate": "newData.hasChildren(['name', 'joinedAt']) && newData.parent().parent().child('names/' + newData.child('name').val().toLowerCase()).val() === $uid",
+          "name": {
+            ".validate": "newData.isString() && newData.val().matches(/^[가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9_]{1,8}$/)"
+          },
+          "joinedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "connected": {
+            ".validate": "newData.isBoolean()"
+          },
+          "leftAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "scores": {
+        ".read": "(auth != null && (root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid || root.child('catchmind/rooms/' + $code + '/players/' + auth.uid).exists()))",
+        ".write": "auth != null && root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid"
+      },
+      "turn": {
+        ".read": "(auth != null && (root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid || root.child('catchmind/rooms/' + $code + '/players/' + auth.uid).exists()))",
+        ".write": "auth != null && root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid"
+      },
+      "secret": {
+        ".read": "auth != null && root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid || (auth != null && root.child('catchmind/rooms/' + $code + '/turn/drawerUid').val() === auth.uid)",
+        ".write": "auth != null && root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid"
+      },
+      "host": {
+        ".read": "auth != null && root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid",
+        ".write": "auth != null && root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid"
+      },
+      "pick": {
+        ".read": "auth != null && root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid",
+        ".write": "auth != null && root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid || (auth != null && root.child('catchmind/rooms/' + $code + '/turn/drawerUid').val() === auth.uid && root.child('catchmind/rooms/' + $code + '/turn/phase').val() === 'choosing')",
+        ".validate": "newData.child('n').val() === root.child('catchmind/rooms/' + $code + '/turn/n').val() && newData.child('i').isNumber()"
+      },
+      "guesses": {
+        ".read": "auth != null && root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid",
+        ".write": "auth != null && root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid",
+        "$id": {
+          ".write": "auth != null && !data.exists() && newData.exists() && root.child('catchmind/rooms/' + $code + '/players/' + auth.uid).exists() && root.child('catchmind/rooms/' + $code + '/turn/paused').val() !== true",
+          ".validate": "newData.hasChildren(['uid', 'text', 'at'])",
+          "uid": {
+            ".validate": "newData.val() === auth.uid"
+          },
+          "text": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 30"
+          },
+          "at": {
+            ".validate": "newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "chat": {
+        ".read": "(auth != null && (root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid || root.child('catchmind/rooms/' + $code + '/players/' + auth.uid).exists()))",
+        ".write": "auth != null && root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid"
+      },
+      "history": {
+        ".read": "(auth != null && (root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid || root.child('catchmind/rooms/' + $code + '/players/' + auth.uid).exists()))",
+        ".write": "auth != null && root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid"
+      },
+      "drawings": {
+        ".read": "(auth != null && (root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid || root.child('catchmind/rooms/' + $code + '/players/' + auth.uid).exists()))",
+        ".write": "auth != null && root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid",
+        "$t": {
+          ".write": "auth != null && root.child('catchmind/rooms/' + $code + '/turn/drawerUid').val() === auth.uid && root.child('catchmind/rooms/' + $code + '/turn/phase').val() === 'drawing' && root.child('catchmind/rooms/' + $code + '/turn/paused').val() !== true && $t === 't' + root.child('catchmind/rooms/' + $code + '/turn/n').val()",
+          "$stroke": {
+            ".validate": "newData.hasChildren(['c', 'w', 's'])",
+            "c": {
+              ".validate": "newData.isString() && newData.val().matches(/^#[0-9A-F]{6}$/)"
+            },
+            "w": {
+              ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 80"
+            },
+            "s": {
+              "$i": {
+                ".validate": "newData.isString() && newData.val().length <= 4000"
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      },
+      "reactions": {
+        ".read": "(auth != null && (root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid || root.child('catchmind/rooms/' + $code + '/players/' + auth.uid).exists()))",
+        ".write": "auth != null && root.child('catchmind/rooms/' + $code + '/meta/hostUid').val() === auth.uid",
+        "$t": {
+          "$id": {
+            ".write": "auth != null && !data.exists() && newData.exists() && root.child('catchmind/rooms/' + $code + '/players/' + auth.uid).exists() && $t === 't' + root.child('catchmind/rooms/' + $code + '/turn/n').val()",
+            ".validate": "newData.hasChildren(['uid', 'k'])",
+            "uid": {
+              ".validate": "newData.val() === auth.uid"
+            },
+            "k": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    }
+  }
+}
